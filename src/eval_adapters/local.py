@@ -131,9 +131,15 @@ class LocalCliAgent(BaseInstalledAgent):
         # file into the trial result and derives the final model summary from
         # the per-response metrics on its steps.
         env["AGENTS590_ATIF_PATH"] = str(self.environment_logs_dir / "trajectory.json")
+        # Harbor raises on a non-zero exit before the host-side writes below
+        # run, so a crashed agent would leave no output. Have the container tee
+        # the combined output into /logs/agent itself; Harbor syncs that folder
+        # for failed trials too. Harbor prefixes every command with
+        # `set -o pipefail;`, so the agent's exit code still survives the pipe.
+        output_path = shlex.quote(str(self.environment_logs_dir / "agent-output.txt"))
         result = await self.exec_as_agent(
             environment,
-            command=shlex.join(command),
+            command=shlex.join(command) + " 2>&1 | tee " + output_path,
             env=env,
             cwd=environment.task_env_config.workdir,
         )

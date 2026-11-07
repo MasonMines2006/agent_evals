@@ -132,6 +132,11 @@ def test_run_quotes_instruction_and_forwards_model_and_environment(
             instruction,
             "--model",
             "openai/run-deployment",
+            # Output is teed inside the container so crashed runs keep logs.
+            "2>&1",
+            "|",
+            "tee",
+            "/logs/agent/agent-output.txt",
         ]
     ]
     assert (agent.logs_dir / "stdout.txt").read_text() == "agent result\n"
